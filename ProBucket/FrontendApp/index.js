@@ -24,6 +24,30 @@ async function fetchProducts() {
 }
 
 
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}
+
+function getSafeImageUrl(value) {
+    try {
+        const url = new URL(String(value));
+
+        if (url.protocol === 'http:' || url.protocol === 'https:') {
+            return url.href;
+        }
+
+        return '';
+    } catch {
+        return '';
+    }
+}
+
 
 
 function renderProducts(products) {
@@ -46,10 +70,19 @@ function renderProducts(products) {
         }
 
         products.forEach((product, index) => {
+            const productName = escapeHTML(product.name);
+            const productDescription = escapeHTML(product.description);
+            const productCategory = escapeHTML(product.category || 'General');
+            const productImage = escapeHTML(getSafeImageUrl(product.image));
+            const price = Number(product.price);
+            const formattedPrice = Number.isFinite(price)
+                ? price.toFixed(2)
+                : 'N/A';
             const card = document.createElement('div');
             // Added card-entrance class and inline style for staggered delay
             card.className = 'card-entrance group flex flex-col overflow-hidden bg-white rounded-3xl product-card';
             card.style.animationDelay = `${index * 100}ms`; // Staggered animation
+            
             
             card.innerHTML = `
                 <!-- Top Half - Beige Background with Shapes -->
@@ -69,8 +102,8 @@ function renderProducts(products) {
                     <!-- Product Image -->
                     <div class="relative z-10 h-52 w-52 flex items-center justify-center">
                         <img 
-                            src="${product.image}" 
-                            alt="${product.name}"
+                            src="${productImage}" 
+                            alt="${productName}"
                             class="h-full w-full object-cover rounded-xl"
                             loading="lazy"
                         />
@@ -81,17 +114,17 @@ function renderProducts(products) {
                 <div class="flex flex-1 flex-col items-center p-6 text-center">
                     <!-- Category Tag -->
                     <span class="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                        ${product.category || 'General'}
+                        ${productCategory}
                     </span>
 
                     <!-- Product Name -->
                     <h3 class="mb-2 text-lg font-bold text-slate-900 line-clamp-1 group-hover:text-slate-700 transition-colors">
-                        ${product.name}
+                        ${productName}
                     </h3>
                     
                     <!-- Description -->
                     <p class="mb-6 line-clamp-2 text-xs leading-relaxed text-slate-500 px-2 h-9">
-                        ${product.description}
+                       ${productDescription}
                     </p>
 
                     <!-- Color Dots -->
@@ -106,7 +139,7 @@ function renderProducts(products) {
                         <div class="flex flex-col items-start">
                             <span class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Price</span>
                             <span class="text-xl font-bold text-slate-900 font-mono tracking-tight">
-                                $${product.price.toFixed(2)}
+                                $${formattedPrice}
                             </span>
                         </div>
                         <button 
